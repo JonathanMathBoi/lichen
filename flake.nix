@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: Jonathan Hart
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
 {
   description = "Lichen Tree-based LLM WebUI";
 
@@ -27,20 +31,33 @@
         "riscv64-linux"
       ];
       forAllSystems = nixpkgs.lib.genAttrs supportedSystems;
+
+      treefmtEval = forAllSystems (
+        system:
+        treefmt-nix.lib.evalModule nixpkgs.legacyPackages.${system} {
+          projectRootFile = "flake.nix";
+          programs.rustfmt.enable = true;
+          programs.nixfmt.enable = true;
+          programs.taplo.enable = true;
+        }
+      );
     in
     {
-      formatter = forAllSystems (
+      formatter = forAllSystems (system: treefmtEval.${system}.config.build.wrapper);
+
+      checks = forAllSystems (
         system:
         let
           pkgs = nixpkgs.legacyPackages.${system};
-          treefmtEval = treefmt-nix.lib.evalModule pkgs {
-            projectRootFile = "flake.nix";
-            programs.rustfmt.enable = true;
-            programs.nixfmt.enable = true;
-            programs.taplo.enable = true;
-          };
         in
-        treefmtEval.config.build.wrapper
+        {
+          formatting = treefmtEval.${system}.config.build.check self;
+          reuse = pkgs.runCommand "reuse-lint" { nativeBuildInputs = [ pkgs.reuse ]; } ''
+            cd ${self}
+            reuse lint
+            touch $out
+          '';
+        }
       );
 
       devShells = forAllSystems (
@@ -57,6 +74,7 @@
             inputsFrom = [ self.formatter.${system} ];
 
             packages = with pkgs; [
+              reuse
               rustToolchain
               pkg-config
               openssl

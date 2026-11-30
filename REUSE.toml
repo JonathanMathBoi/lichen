@@ -1,0 +1,10 @@
+# SPDX-FileCopyrightText: Jonathan Hart
+#
+# SPDX-License-Identifier: AGPL-3.0-only
+
+version = 1
+
+[[annotations]]
+path = ["Cargo.lock", "flake.lock", ".envrc", ".gitignore"]
+SPDX-FileCopyrightText = "Jonathan Hart"
+SPDX-License-Identifier = "AGPL-3.0-only"
